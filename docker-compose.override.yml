@@ -1,0 +1,73 @@
+# docker-compose.override.yml
+# Режим разработки + все кастомные файлы из .local/
+services:
+
+  mariadb:
+    restart: no
+    ports:
+      - ${MARIADB_PORT:-3333}:3306
+
+  nginx:
+    restart: no
+    volumes:
+      - ./docker/nginx/development:/etc/nginx/templates
+
+  php-fpm:
+    restart: no
+    image: bezumkin/orbita-php-debug
+    build:
+      context: ./docker/php-fpm
+      args:
+        - PHP_VERSION=${PHP_VERSION}
+        - PHP_XDEBUG=${PHP_XDEBUG:-1}
+        - TZ=${TZ}
+    environment:
+        - PHP_IDE_CONFIG=serverName=VespDocker
+    volumes:
+      # --- Пакет 4: маршруты и лента ---
+      - ./.local/core/routes.php:/vesp/core/routes.php
+      - ./.local/core/WebTopics.php:/vesp/core/src/Controllers/Web/Topics.php
+      # --- Пакет 6: покупка циклов и доступ к заметкам цикла ---
+      - ./.local/core/UserPayments.php:/vesp/core/src/Controllers/User/Payments.php
+      - ./.local/core/Topic.php:/vesp/core/src/Models/Topic.php
+    command: sh -c 'composer install && cron && php-fpm'
+
+  node:
+    restart: no
+    volumes:
+      # --- Пакет 1: бренд ---
+      - ./.local/scss/_variables.scss:/vesp/frontend/src/assets/scss/_variables.scss
+      - ./.local/project/logo.svg:/vesp/frontend/public/project/logo.svg
+      - ./.local/project/favicon.ico:/vesp/frontend/public/favicon.ico
+      - ./.local/project/favicon.ico:/vesp/frontend/public/favicons/favicon.ico
+      - ./.local/favicons/favicon-32x32.png:/vesp/frontend/public/favicons/favicon-32x32.png
+      - ./.local/favicons/favicon-16x16.png:/vesp/frontend/public/favicons/favicon-16x16.png
+      - ./.local/favicons/apple-touch-icon.png:/vesp/frontend/public/favicons/apple-touch-icon.png
+      - ./.local/favicons/android-chrome-192x192.png:/vesp/frontend/public/favicons/android-chrome-192x192.png
+      - ./.local/favicons/android-chrome-512x512.png:/vesp/frontend/public/favicons/android-chrome-512x512.png
+      # --- Пакеты 2-3: главная, блог ---
+      - ./.local/pages/index.vue:/vesp/frontend/src/pages/index.vue
+      - ./.local/pages/blog.vue:/vesp/frontend/src/pages/blog.vue
+      # --- Пакет 6: шапка с меню и окно оплаты ---
+      - ./.local/components/navbar.vue:/vesp/frontend/src/components/app/navbar.vue
+      - ./.local/components/app-payment.vue:/vesp/frontend/src/components/app/payment.vue
+      # --- Пакет 5: админка циклов (изменённые файлы) ---
+      - ./.local/frontend/vesp.ts:/vesp/frontend/src/utils/vesp.ts
+      - ./.local/frontend/topic-form.vue:/vesp/frontend/src/components/forms/topic.vue
+      - ./.local/frontend/ru.js:/vesp/frontend/i18n/lexicons/ru.js
+    command: sh -c 'rm -rf /tmp/* && npm i --loglevel verbose && npm run dev'
+
+  redis:
+    restart: no
+    ports:
+      - ${REDIS_PORT:-6379}:6379
+
+  manticore:
+    restart: no
+    ports:
+      - ${MANTICORE_PORT:-9308}:9308
+
+  mailhog:
+    image: teawithfruit/mailhog
+    ports:
+      - ${MAILHOG_PORT:-8090}:8025

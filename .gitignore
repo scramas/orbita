@@ -1,5 +1,4 @@
 /.idea
-/.local
 /core/vendor
 /docker/mariadb
 /docker/manticore
@@ -13,4 +12,4 @@
 /upload/
 /log/
 /.env
-/docker-compose.override.yml
+
