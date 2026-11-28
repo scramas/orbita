@@ -121,3 +121,43 @@ if (saved.value) {
 
 watch(system, changeColorTheme)
 </script>
+
+<style lang="scss" scoped>
+#layout #navbar.navbar {
+  padding-block: 0.65rem;
+  background-color: rgb(var(--bs-body-bg-rgb) / 88%);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgb(77 77 79 / 8%);
+
+  .logo {
+    transition: transform 0.2s ease;
+
+    &:hover {
+      transform: scale(1.04);
+    }
+  }
+
+  :deep(.nav-link) {
+    padding: 0.45rem 0.9rem;
+    margin-right: 0.15rem;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      color: var(--bs-emphasis-color);
+      background-color: rgb(248 171 173 / 16%);
+    }
+
+    &.active {
+      color: var(--bs-emphasis-color);
+      background-color: rgb(248 171 173 / 24%);
+    }
+  }
+
+  :deep(.btn) {
+    font-weight: 600;
+    border-radius: 12px;
+  }
+}
+</style>

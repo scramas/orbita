@@ -30,11 +30,14 @@ services:
       # --- Пакет 6: покупка циклов и доступ к заметкам цикла ---
       - ./.local/core/UserPayments.php:/vesp/core/src/Controllers/User/Payments.php
       - ./.local/core/Topic.php:/vesp/core/src/Models/Topic.php
+      # --- Пакет 8: постеры видео с Кинескопа ---
+      - ./.local/core/Poster.php:/vesp/core/src/Controllers/Poster.php
     command: sh -c 'composer install && cron && php-fpm'
 
   node:
     restart: no
     volumes:
+      - ./.local/frontend/app.vue:/vesp/frontend/src/app.vue
       # --- Пакет 1: бренд ---
       - ./.local/scss/_variables.scss:/vesp/frontend/src/assets/scss/_variables.scss
       - ./.local/project/logo.svg:/vesp/frontend/public/project/logo.svg
@@ -55,6 +58,10 @@ services:
       - ./.local/frontend/vesp.ts:/vesp/frontend/src/utils/vesp.ts
       - ./.local/frontend/topic-form.vue:/vesp/frontend/src/components/forms/topic.vue
       - ./.local/frontend/ru.js:/vesp/frontend/i18n/lexicons/ru.js
+      # --- Пакет 8: видео YouTube и Кинескоп в редакторе ---
+      - ./.local/frontend/embed-block.ts:/vesp/frontend/src/components/editor/blocks/embed.ts
+      - ./.local/frontend/topic-block-embed.vue:/vesp/frontend/src/components/topic/block/embed.vue
+      - ./.local/frontend/editor-js.client.vue:/vesp/frontend/src/components/editor/js.client.vue
     command: sh -c 'rm -rf /tmp/* && npm i --loglevel verbose && npm run dev'
 
   redis:
