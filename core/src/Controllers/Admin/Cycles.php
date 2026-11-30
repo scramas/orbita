@@ -40,7 +40,7 @@ class Cycles extends ModelController
     protected function afterCount(Builder $c): Builder
     {
         if ($this->getProperty('combo')) {
-            $c->select('id', 'title');
+            $c->select('id', 'title', 'parent_id');
         } else {
             $c->withCount('topics');
             $c->with('cover:id,uuid,updated_at');
@@ -72,6 +72,11 @@ class Cycles extends ModelController
         }
         if (!$record->price) {
             $record->price = null;
+        }
+
+        // Подцикл: пустое значение или ссылка на самого себя превращаем в null
+        if (!$record->parent_id || (int)$record->parent_id === (int)$record->id) {
+            $record->parent_id = null;
         }
 
         if ($error = $this->processFiles($record)) {

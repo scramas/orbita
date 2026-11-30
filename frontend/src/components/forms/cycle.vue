@@ -12,6 +12,10 @@
       <FileUpload v-model="record.new_cover" :placeholder="record.cover" :height="200" />
     </BFormGroup>
 
+    <BFormGroup label="Родительский цикл" description="Если выбран — это будет подцикл внутри указанного цикла. Подцикл наследует доступ родителя.">
+      <BFormSelect v-model="record.parent_id" :options="parentOptions" />
+    </BFormGroup>
+
     <BRow>
       <BCol md="6">
         <BFormGroup :label="t('models.topic.access.title')">
@@ -85,6 +89,25 @@ const accessOptions = computed(() => {
     {value: 'sub_payments', text: t('models.topic.access.sub_payments')},
     {value: 'payments', text: t('models.topic.access.payments')},
   ]
+})
+
+const parentOptions = computed(() => {
+  const options: Record<string, any>[] = [{value: 0, text: '— нет, цикл верхнего уровня —'}]
+  allCycles.value.forEach((i: any) => {
+    // Показываем только циклы верхнего уровня и не даём выбрать самого себя
+    if (!i.parent_id && i.id !== props.modelValue.id) {
+      options.push({value: i.id, text: i.title})
+    }
+  })
+  return options
+})
+const allCycles = ref<Record<string, any>[]>([])
+onMounted(async () => {
+  try {
+    const data = await useGet('admin/cycles', {combo: true, sort: 'rank', limit: 0})
+    allCycles.value = data.rows
+  } catch (e) {
+  }
 })
 
 const accessLevel = ref('free')

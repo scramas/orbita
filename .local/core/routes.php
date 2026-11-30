@@ -30,6 +30,7 @@ $group = $app->group(
             $group->map(['OPTIONS', 'GET', 'POST'], '/video/{uuid}', App\Controllers\User\Videos::class);
             $group->any('/payments[/{id}]', App\Controllers\User\Payments::class);
             $group->any('/subscription/{action}[/{level:\d+}]', App\Controllers\User\Subscription::class);
+            $group->any('/survey', App\Controllers\User\Survey::class);
             if (getenv('CONNECTION_SERVICES')) {
                 $group->any('/connections[/{service}]', App\Controllers\User\Connections::class);
             }
@@ -48,6 +49,8 @@ $group = $app->group(
             $group->any('/subscriptions/stat', App\Controllers\Admin\Subscriptions\Stat::class);
             $group->any('/categories[/{id:\d+}]', App\Controllers\Admin\Categories::class);
             $group->any('/cycles[/{id:\d+}]', App\Controllers\Admin\Cycles::class);
+            $group->any('/survey-questions[/{id:\d+}]', App\Controllers\Admin\SurveyQuestions::class);
+            $group->any('/survey-answers[/{id:\d+}]', App\Controllers\Admin\SurveyAnswers::class);
             $group->any('/topics/upload[/{uuid}]', App\Controllers\Admin\Topics\Upload::class);
             $group->any('/topics[/{id:\d+}]', App\Controllers\Admin\Topics::class);
             $group->any('/notifications[/{id}]', App\Controllers\Admin\Notifications::class);

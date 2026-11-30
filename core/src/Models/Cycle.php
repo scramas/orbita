@@ -22,9 +22,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  *
+ * @property ?int $parent_id
  * @property-read File $cover
  * @property-read Level $level
  * @property-read Topic[] $topics
+ * @property-read ?Cycle $parent
+ * @property-read Cycle[] $children
  */
 class Cycle extends Model
 {
@@ -52,6 +55,26 @@ class Cycle extends Model
         return $this->hasMany(Topic::class);
     }
 
+    // Запланированные тренировки: ещё неактивные, с датой открытия в будущем
+    public function scheduledTopics(): HasMany
+    {
+        return $this->hasMany(Topic::class)
+            ->where('active', false)
+            ->whereNotNull('publish_at')
+            ->where('publish_at', '>', Carbon::now())
+            ->orderBy('publish_at');
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Cycle::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(Cycle::class, 'parent_id');
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
@@ -67,6 +90,11 @@ class Cycle extends Model
         $isAdmin = $user?->hasScope('topics/patch');
         if (!$this->active && !$isAdmin) {
             return false;
+        }
+
+        // Подцикл наследует доступ родительского цикла
+        if ($this->parent_id && ($parent = $this->parent)) {
+            return $parent->hasAccess($user);
         }
 
         $allow = false;
@@ -108,6 +136,7 @@ class Cycle extends Model
     {
         $array = $this->only(
             'id',
+            'parent_id',
             'title',
             'description',
             'level_id',
@@ -123,6 +152,17 @@ class Cycle extends Model
         }
         $array['access'] = $this->hasAccess($user);
         $array['paid'] = !$this->isFree();
+        if ($this->relationLoaded('scheduledTopics')) {
+            $array['scheduled'] = $this->scheduledTopics->map(static function (Topic $t) {
+                return [
+                    'id' => $t->id,
+                    'uuid' => $t->uuid,
+                    'title' => $t->title,
+                    'publish_at' => $t->publish_at?->toDateTimeString(),
+                    'cover' => $t->cover?->only('id', 'uuid', 'updated_at'),
+                ];
+            })->toArray();
+        }
 
         return $array;
     }

@@ -170,7 +170,10 @@ provide('pickVideo', (video: any) => {
 
 function initEditor() {
   try {
-    editor.value = new EditorJS({
+    if (!holder.value) {
+      return
+    }
+    const instance = new EditorJS({
       holder: holder.value,
       data: record.value as OutputData,
       minHeight: props.minHeight,
@@ -181,6 +184,13 @@ function initEditor() {
       i18n: {messages: messages.value},
       tools: tools.value,
     })
+    editor.value = instance
+    // EditorJS инициализируется асинхронно. Если страница закрывается во время
+    // инициализации, isReady отклоняется с ошибкой "container is null".
+    // Глушим это отклонение, чтобы оно не прерывало навигацию Nuxt.
+    if (instance.isReady && typeof instance.isReady.catch === 'function') {
+      instance.isReady.catch(() => {})
+    }
     if (props.autofocus) {
       setTimeout(() => {
         if (editor.value && editor.value.caret) {
@@ -191,12 +201,31 @@ function initEditor() {
   } catch (e) {}
 }
 
-function resetEditor() {
-  if (editor.value) {
-    if (editor.value.destroy) {
-      editor.value.destroy()
-    }
+function destroyEditor() {
+  const instance = editor.value
+  editor.value = undefined
+  if (!instance) {
+    return
   }
+  try {
+    if (typeof instance.destroy === 'function') {
+      instance.destroy()
+    } else if (instance.isReady && typeof instance.isReady.then === 'function') {
+      // destroy появляется только после завершения инициализации:
+      // дожидаемся её конца и сразу удаляем редактор
+      instance.isReady
+        .then(() => {
+          if (typeof instance.destroy === 'function') {
+            instance.destroy()
+          }
+        })
+        .catch(() => {})
+    }
+  } catch (e) {}
+}
+
+function resetEditor() {
+  destroyEditor()
   record.value = {data: []}
   nextTick(initEditor)
 }
@@ -206,9 +235,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (editor.value.destroy) {
-    editor.value.destroy()
-  }
+  destroyEditor()
 })
 defineExpose({reset: resetEditor})
 </script>

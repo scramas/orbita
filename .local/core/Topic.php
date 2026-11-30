@@ -16,6 +16,7 @@ use Ramsey\Uuid\Uuid;
  * @property int $id
  * @property string $uuid
  * @property ?int $category_id
+ * @property ?int $cycle_id
  * @property string $title
  * @property array $content
  * @property ?string $teaser
@@ -233,6 +234,7 @@ class Topic extends Model
         $array = $this->only(
             'id',
             'uuid',
+            'cycle_id',
             'title',
             'teaser',
             'type',

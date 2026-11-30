@@ -5,36 +5,10 @@
     <div id="layout" :class="mainClasses">
       <AppNavbar :sidebar="!isAdmin" />
 
-      <div v-if="isColumns" class="main-background">
-        <BImg :src="background" height="240" />
-      </div>
-
       <BContainer class="pt-4 flex-grow-1">
-        <div v-if="isColumns">
-          <BRow class="main-columns">
-            <BCol md="8" :class="{offset: $isMobile}">
-              <slot>
-                <NuxtPage />
-              </slot>
-            </BCol>
-            <BCol v-if="!$isMobile" md="4" class="offset">
-              <div v-if="!hideWidgets.includes('author')" class="column">
-                <WidgetsAuthor />
-              </div>
-              <WidgetsSearch v-if="!hideWidgets.includes('search')" class="column" />
-              <WidgetsOnline v-if="!hideWidgets.includes('online')" class="column" />
-              <WidgetsLevels v-if="!hideWidgets.includes('levels')" class="column" />
-              <WidgetsCategories v-if="!hideWidgets.includes('categories')" class="column" />
-              <WidgetsTags v-if="!hideWidgets.includes('tags')" class="column" />
-              <WidgetsScrollTop />
-            </BCol>
-          </BRow>
-        </div>
-        <div v-else>
-          <slot>
-            <NuxtPage />
-          </slot>
-        </div>
+        <slot>
+          <NuxtPage />
+        </slot>
       </BContainer>
 
       <AppSidebar
@@ -57,17 +31,9 @@
 const {$settings, $variables, $image, $isMobile} = useNuxtApp()
 const router = useRouter()
 const route = useRoute()
-const isColumns = computed(() => {
-  const route = router.currentRoute.value?.name as string
-  return route && (route === 'blog' || route.startsWith('topics'))
-})
 const isAdmin = computed(() => {
   const route = router.currentRoute.value?.name as string
   return route && route.startsWith('admin')
-})
-const background = computed(() => {
-  const bg = $settings.value.background as VespFile
-  return bg ? $image(bg, {h: 480, fit: 'crop-center'}) : ''
 })
 const hideWidgets = computed(() => {
   const data = $variables.value?.HIDE_WIDGETS?.split(',').map((i) => i.trim().toLowerCase()) || []
@@ -79,9 +45,6 @@ const hideWidgets = computed(() => {
 
 const mainClasses = computed(() => {
   const arr = ['d-flex', 'flex-column', 'min-vh-100']
-  if (isColumns.value) {
-    arr.push('columns')
-  }
   if (route.name === 'blog') {
     arr.push('main-page')
   }

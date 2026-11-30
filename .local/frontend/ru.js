@@ -458,6 +458,8 @@ export default {
       levels: 'Подписки',
       topics: 'Заметки',
       cycles: 'Циклы',
+      anketa: 'Анкета',
+      anketa_answers: 'Ответы на анкету',
       notifications: 'Уведомления',
       pages: 'Страницы',
       payments: 'Платежи',

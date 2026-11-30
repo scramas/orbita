@@ -129,6 +129,7 @@ export function getAdminSections() {
     payments: {scope: 'payments/get', title: 'payments', route: 'admin-payments'},
     topics: {scope: 'topics/get', title: 'topics', route: 'admin-topics'},
     cycles: {scope: 'topics/get', title: 'cycles', route: 'admin-cycles'},
+    anketa: {scope: 'topics/get', title: 'anketa', route: 'admin-anketa'},
     levels: {scope: 'levels/get', title: 'levels', route: 'admin-levels'},
     settings: {scope: 'settings/get', title: 'settings', route: 'admin-settings'},
     videos: {scope: 'videos/get', title: 'videos', route: 'admin-videos'},

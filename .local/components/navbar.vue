@@ -6,9 +6,6 @@
       </BNavbarBrand>
 
       <BNav class="d-none d-md-flex">
-        <BNavItem :to="{name: 'blog'}">
-          Блог
-        </BNavItem>
         <BNavItem :to="{name: 'training'}">
           Тренинг
         </BNavItem>

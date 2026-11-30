@@ -23,7 +23,11 @@ class Cycles extends ModelGetController
 
     protected function beforeGet(Builder $c): Builder
     {
-        return $this->commonConditions($c);
+        $c = $this->commonConditions($c);
+        // Для страницы цикла подгружаем запланированные тренировки (дата открытия)
+        $c->with('scheduledTopics.cover:id,uuid,updated_at');
+
+        return $c;
     }
 
     protected function beforeCount(Builder $c): Builder
@@ -31,6 +35,12 @@ class Cycles extends ModelGetController
         $c = $this->commonConditions($c);
         if ($this->getProperty('main')) {
             $c->where('show_on_main', true);
+        }
+        // Подциклы: ?parent_id=N — дети цикла N, без параметра — только циклы верхнего уровня
+        if ($parent = $this->getProperty('parent_id')) {
+            $c->where('parent_id', (int)$parent);
+        } else {
+            $c->whereNull('parent_id');
         }
 
         return $c;

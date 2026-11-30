@@ -41,17 +41,42 @@
       </svg>
     </NuxtLink>
 
-    <!-- Разделы -->
-    <div class="cards-grid">
-      <NuxtLink v-for="card in cards" :key="card.title" :to="card.to" class="card" :class="{accent: card.accent}">
-        <div class="card-icon">
-          <VespFa :icon="card.icon" fixed-width />
+    <!-- Карточки: циклы (show_on_main) + страницы (position = main) -->
+    <div v-if="cycles.length || pageBlocks.length" class="cards-grid page-cards">
+      <NuxtLink
+        v-for="cycle in cycles"
+        :key="'cycle-' + cycle.id"
+        :to="'/training/' + cycle.id"
+        :class="['card', {'card-inactive': !cycle.active}]"
+      >
+        <div class="card-icon" :class="{'card-icon-img': cycle.cover}">
+          <BImg v-if="cycle.cover" :src="$image(cycle.cover, {w: 108, h: 108, fit: 'crop'})" alt="" />
+          <VespFa v-else :icon="cycle.access ? 'play' : 'lock'" fixed-width />
         </div>
         <div class="card-title">
-          {{ card.title }}
+          {{ cycle.title }}
         </div>
-        <div class="card-text">
-          {{ card.text }}
+        <div v-if="cycle.description" class="card-text">
+          {{ cycle.description }}
+        </div>
+        <div class="card-meta">
+          <span v-if="cycle.access" class="access-ok">Доступ открыт</span>
+          <span v-else-if="cycle.price">{{ $price(cycle.price) }}</span>
+          <span v-else-if="cycle.level">По подписке</span>
+          <span v-else>Бесплатно</span>
+          <span v-if="!cycle.active" class="inactive-badge">Неактивен</span>
+        </div>
+      </NuxtLink>
+      <NuxtLink v-for="page in pageBlocks" :key="page.id" :to="'/pages/' + page.alias" class="card">
+        <div v-if="page.image || page.icon" class="card-icon" :class="{'card-icon-img': page.image}">
+          <BImg v-if="page.image" :src="$image(page.image, {w: 108, h: 108, fit: 'crop'})" alt="" />
+          <VespFa v-else :icon="page.icon" fixed-width />
+        </div>
+        <div class="card-title">
+          {{ page.title || page.name }}
+        </div>
+        <div v-if="page.description" class="card-text">
+          {{ page.description }}
         </div>
       </NuxtLink>
     </div>
@@ -70,22 +95,28 @@ const chips = [
   {title: 'Продлить абонемент', to: '/user/subscription'},
 ]
 
-const cards = [
-  {icon: 'globe', title: 'Мой путь', text: 'С чего начать? Как продлить? Где найти? Куда идти?', to: '/user/profile', accent: false},
-  {icon: 'sun', title: 'Активное утро', text: 'Зарядись энергией с самого начала дня', to: '/training', accent: true},
-  {icon: 'wallet', title: 'Мой абонемент', text: 'Управление подпиской и доступом к материалам', to: '/user/subscription', accent: true},
-  {icon: 'play', title: 'Тренируйся', text: 'Программы тренировок для любого уровня', to: '/training', accent: false},
-  {icon: 'image', title: 'Вдохновляйся', text: 'Истории, практики и мотивация каждый день', to: '/blog', accent: false},
-  {icon: 'face-smile', title: 'Наслаждайся', text: 'Учись получать удовольствие от процесса', to: '/blog', accent: false},
-  {icon: 'music', title: 'Расслабляйся', text: 'Техники восстановления и медитации', to: '/blog', accent: false},
-  {icon: 'list', title: 'Питание', text: 'Рецепты и рекомендации по питанию', to: '/blog', accent: false},
-  {icon: 'file', title: 'Адекватное питание', text: 'Без диет и ограничений — только баланс', to: '/blog', accent: false},
-  {icon: 'calendar', title: 'Дневник питания', text: 'Отслеживай свой рацион и прогресс', to: '/blog', accent: false},
-  {icon: 'undo', title: '«Перезагрузка: тело, еда, голова»', text: 'Комплект, который запускает реальные изменения', to: '/training', accent: false},
-  {icon: 'question', title: 'Практикум «Идеальная тарелка без подсчётов»', text: 'Научись составлять сбалансированный рацион интуитивно', to: '/training', accent: true},
-]
+const {$settings, $image} = useNuxtApp()
 
-const {$settings} = useNuxtApp()
+// Циклы с флагом show_on_main
+const {data: mainCycles} = await useCustomFetch('web/cycles', {key: 'home-cycles', query: {main: 1}})
+const cycles = computed((): Record<string, any>[] => mainCycles.value?.rows || [])
+
+// Страницы с положением «На главной» (position = main)
+const {data: mainPages} = await useCustomFetch('web/pages', {key: 'home-pages', query: {position: 'main'}})
+const pageBlocks = computed((): Record<string, any>[] => {
+  return (mainPages.value?.rows || []).filter((i: Record<string, any>) => !i.external && i.alias)
+})
+
+function coverProps(cycle: Record<string, any>) {
+  if (!cycle.cover) {
+    return undefined
+  }
+  return {
+    src: $image(cycle.cover, {h: 300, fit: 'crop'}),
+    srcset: $image(cycle.cover, {h: 300, dpr: 2, fit: 'crop'}) + ' 2x',
+  }
+}
+
 useHead({
   title: () => $settings.value.title,
 })
@@ -327,67 +358,154 @@ useHead({
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 32px;
+  padding: 28px;
+  overflow: hidden;
   text-decoration: none;
   cursor: pointer;
   background: #fff;
-  border: 1px solid transparent;
-  border-radius: 20px;
-  box-shadow: var(--shadow-card);
-  transition: all 0.3s;
+  border: 1px solid rgb(77 77 79 / 7%);
+  border-radius: 24px;
+  box-shadow: 0 1px 3px rgb(77 77 79 / 5%), 0 10px 28px rgb(77 77 79 / 6%);
+  transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+}
+
+/* верхняя градиентная полоска — проявляется при наведении */
+.card::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  content: '';
+  background: linear-gradient(90deg, #f8abad, #fcd9d0);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* стрелка в правом нижнем углу — проявляется при наведении */
+.card::after {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--brand);
+  content: '\2192';
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.3s, transform 0.3s;
 }
 
 .card:hover {
-  border-color: var(--brand);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-4px);
+  border-color: rgb(248 171 173 / 45%);
+  box-shadow: 0 6px 16px rgb(248 171 173 / 18%), 0 18px 44px rgb(77 77 79 / 10%);
+  transform: translateY(-5px);
 }
 
-.card.accent {
-  background: var(--brand);
+.card:hover::before,
+.card:hover::after {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .card-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 20px;
-  color: var(--dark);
-  background: var(--brand-soft);
-  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #f8abad 0%, #f1918d 100%);
+  border-radius: 16px;
+  box-shadow: 0 8px 16px rgb(248 171 173 / 35%);
+  transition: transform 0.3s;
 }
 
-.card.accent .card-icon {
-  background: #fff;
+.card:hover .card-icon {
+  transform: scale(1.06) rotate(-4deg);
 }
 
 .card-icon svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+}
+
+/* Своя картинка-иконка заполняет весь сквиркл */
+.card-icon-img {
+  background: transparent;
+  box-shadow: none;
+}
+
+.card-icon-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 16px;
 }
 
 .card-title {
-  margin-bottom: 10px;
-  font-size: 20px;
-  font-weight: 700;
+  margin-bottom: 8px;
+  font-size: 19px;
+  font-weight: 800;
   line-height: 1.25;
   color: var(--dark);
+  letter-spacing: -0.01em;
 }
 
 .card-text {
   flex-grow: 1;
+  padding-bottom: 10px;
+  overflow: hidden;
   font-size: 14px;
   line-height: 1.55;
   color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 
-.card.accent .card-text {
-  color: var(--dark);
+/* Карточки на главной: циклы и страницы */
+.page-cards {
+  margin-top: 24px;
+}
+
+.card-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.access-ok {
+  color: #2e7d32;
+}
+
+.card.card-inactive {
+  opacity: 0.55;
+}
+
+.card.card-inactive:hover {
   opacity: 0.85;
+}
+
+.card.card-inactive .card-icon-img img {
+  filter: grayscale(0.7);
+}
+
+.inactive-badge {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #8a8a8c;
+  border-radius: 999px;
 }
 
 /* Адаптив */

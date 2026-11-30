@@ -3,7 +3,12 @@
     <h1 class="mb-4">Тренинги</h1>
 
     <div v-if="cycles.length" class="cycles-grid">
-      <NuxtLink v-for="cycle in cycles" :key="cycle.id" :to="'/training/' + cycle.id" class="cycle-card">
+      <NuxtLink
+        v-for="cycle in cycles"
+        :key="cycle.id"
+        :to="'/training/' + cycle.id"
+        :class="['cycle-card', {'cycle-inactive': !cycle.active}]"
+      >
         <div class="cycle-cover">
           <BImg v-if="coverProps(cycle)" v-bind="coverProps(cycle)" lazy />
           <div v-if="!cycle.access" class="lock">
@@ -23,6 +28,7 @@
             <span v-else-if="cycle.price">{{ $price(cycle.price) }}</span>
             <span v-else-if="cycle.level">По подписке</span>
             <span v-else>Бесплатно</span>
+            <span v-if="!cycle.active" class="inactive-badge">Неактивен</span>
           </div>
         </div>
       </NuxtLink>
@@ -35,7 +41,7 @@
 
 <script setup lang="ts">
 const {$image, $settings} = useNuxtApp()
-const {data} = await useCustomFetch('web/cycles')
+const {data} = await useCustomFetch('web/cycles', {key: 'training-cycles'})
 const cycles = computed(() => data.value?.rows || [])
 
 function coverProps(cycle: Record<string, any>) {
@@ -133,6 +139,27 @@ useHead({
 
 .access-ok {
   color: #2e7d32;
+}
+
+.cycle-card.cycle-inactive {
+  opacity: 0.55;
+}
+
+.cycle-card.cycle-inactive:hover {
+  opacity: 0.85;
+}
+
+.cycle-card.cycle-inactive .cycle-cover img {
+  filter: grayscale(0.7);
+}
+
+.inactive-badge {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #8a8a8c;
+  border-radius: 999px;
 }
 
 @media (width <= 968px) {

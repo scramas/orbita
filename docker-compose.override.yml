@@ -32,6 +32,14 @@ services:
       - ./.local/core/Topic.php:/vesp/core/src/Models/Topic.php
       # --- Пакет 8: постеры видео с Кинескопа ---
       - ./.local/core/Poster.php:/vesp/core/src/Controllers/Poster.php
+      # --- Пакет 9: одинаковые названия тренировок в разных циклах ---
+      - ./.local/core/AdminTopics.php:/vesp/core/src/Controllers/Admin/Topics.php
+      # --- Пакет 13: страницы-блоки на главной (web/pages?position=main) ---
+      - ./.local/core/WebPages.php:/vesp/core/src/Controllers/Web/Pages.php
+      # --- Пакет 14: описание и иконка страницы для карточек на главной ---
+      - ./.local/core/Page.php:/vesp/core/src/Models/Page.php
+      # --- Пакет 17: загрузка своей иконки-картинки для страницы ---
+      - ./.local/core/AdminPages.php:/vesp/core/src/Controllers/Admin/Pages.php
     command: sh -c 'composer install && cron && php-fpm'
 
   node:
@@ -58,6 +66,12 @@ services:
       - ./.local/frontend/vesp.ts:/vesp/frontend/src/utils/vesp.ts
       - ./.local/frontend/topic-form.vue:/vesp/frontend/src/components/forms/topic.vue
       - ./.local/frontend/ru.js:/vesp/frontend/i18n/lexicons/ru.js
+      # --- Пакет 10: создание тренировки с привязкой к циклу ---
+      - ./.local/pages/topic-create.vue:/vesp/frontend/src/pages/[topics]/create.vue
+      # --- Пакет 21: новый дизайн страницы тренировки ---
+      - ./.local/pages/topic-page.vue:/vesp/frontend/src/pages/[topics]/[uuid].vue
+      # --- Пакет 13: положение «На главной» в форме страницы ---
+      - ./.local/frontend/page-form.vue:/vesp/frontend/src/components/forms/page.vue
       # --- Пакет 8: видео YouTube и Кинескоп в редакторе ---
       - ./.local/frontend/embed-block.ts:/vesp/frontend/src/components/editor/blocks/embed.ts
       - ./.local/frontend/topic-block-embed.vue:/vesp/frontend/src/components/topic/block/embed.vue

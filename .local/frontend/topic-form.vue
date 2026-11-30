@@ -205,7 +205,7 @@ if (record.value.id) {
   } else if (record.value.price) {
     accessLevel.value = 'payments'
   }
-} else if ($levels.value.length) {
+} else if ($levels.value.length && !record.value.cycle_id) {
   accessLevel.value = 'subscribers'
   record.value.level_id = $levels.value[0].id
 }
